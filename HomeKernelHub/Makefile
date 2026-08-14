@@ -1,0 +1,48 @@
+#
+# Makefile
+#-L/home/gec/freetype-2.12.1/tmp/lib -I/home/gec/freetype-2.12.1/tmp/include/freetype2
+CC = arm-linux-gcc
+LVGL_DIR_NAME ?= lvgl
+LVGL_DIR ?= ${shell pwd}
+CFLAGS ?= -O3 -g0   -I$(LVGL_DIR)/ -Wall  -std=gnu99
+LDFLAGS ?= -lpthread -lm # 链接时加入 -lpthread 用于 pthread_create/join 等线程函数；-lm 用于数学库（如 roundf）
+BIN = demo
+
+
+#Collect the files to compile
+MAINSRC = ./main.c
+
+TESTSRC = $(wildcard ./test/*.c) ##1.添加新的源文件
+include $(LVGL_DIR)/lvgl/lvgl.mk
+include $(LVGL_DIR)/lv_drivers/lv_drivers.mk
+
+CSRCS +=$(LVGL_DIR)/mouse_cursor_icon.c 
+
+OBJEXT ?= .o
+
+AOBJS = $(ASRCS:.S=$(OBJEXT))
+COBJS = $(CSRCS:.c=$(OBJEXT))
+
+MAINOBJ = $(MAINSRC:.c=$(OBJEXT))
+TESOBJ = $(TESTSRC:.c=$(OBJEXT)) ##2. 添加.0文件
+
+SRCS = $(ASRCS) $(CSRCS) $(MAINSRC)
+OBJS = $(AOBJS) $(COBJS)
+
+## MAINOBJ -> OBJFILES
+
+
+all: default
+
+%.o: %.c
+	@$(CC)  $(CFLAGS) -c $< -o $@
+	@echo "CC $<"
+
+
+#3.将新的文件添加到目标文件中
+default: $(AOBJS) $(COBJS) $(MAINOBJ) $(TESOBJ)
+	$(CC) -o $(BIN) $(MAINOBJ) $(TESOBJ) $(AOBJS) $(COBJS) $(LDFLAGS) # 链接目标：加入 $(LDFLAGS) 以包含 pthread 和 math 库
+
+#4.添加新删除的目标文件
+clean:
+	rm -f $(BIN) $(AOBJS) $(COBJS) $(MAINOBJ) $(TESOBJ)
